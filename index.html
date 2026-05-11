@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<title>Nistagmo — Modelo Neurofisiológico Interactivo</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- KaTeX -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+<style>
+:root{
+  --bg:#071425;
+  --bg2:#0d1f3c;
+  --card:rgba(255,255,255,0.05);
+  --border:rgba(255,255,255,0.08);
+
+  --green:#2ecc71;
+  --green2:#27ae60;
+
+  --orange:#f39c12;
+  --blue:#3498db;
+  --violet:#9b59b6;
+
+  --white:#f5f7ff;
+  --muted:#8ba3c7;
+
+  --shadow:0 0 18px rgba(46,204,113,.18);
+}
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  background:
+    radial-gradient(circle at top left,#16345f 0%,transparent 30%),
+    radial-gradient(circle at bottom right,#10223f 0%,transparent 30%),
+    var(--bg);
+  color:var(--white);
+  font-family:'DM Sans',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(46,204,113,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(46,204,113,0.03) 1px, transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+}
+
+.container{
+  max-width:1200px;
+  margin:auto;
+  padding:2rem;
+  position:relative;
+  z-index:1;
+}
+
+header{
+  text-align:center;
+  margin-bottom:2rem;
+  padding-bottom:2rem;
+  border-bottom:1px solid var(--border);
+}
+
+.tag{
+  display:inline-block;
+  border:1px solid rgba(46,204,113,.4);
+  color:var(--green);
+  padding:5px 12px;
+  font-size:11px;
+  letter-spacing:.15em;
+  border-radius:4px;
+  margin-bottom:1rem;
+  font-family:'Space Mono',monospace;
+}
+
+h1{
+  font-size:clamp(2rem,5vw,3.5rem);
+  line-height:1.05;
+  margin-bottom:.8rem;
+}
+
+h1 span{
+  color:var(--green);
+}
+
+.subtitle{
+  color:var(--muted);
+  font-size:15px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr 340px;
+  gap:1.5rem;
+}
+
+@media(max-width:1000px){
+  .grid{
+    grid-template-columns:1fr;
+  }
+}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:1.4rem;
+  backdrop-filter:blur(10px);
+  box-shadow:var(--shadow);
+}
+
+.section-title{
+  display:flex;
+  align-items:center;
+  gap:1rem;
+  margin-bottom:1rem;
+}
+
+.section-num{
+  font-family:'Space Mono',monospace;
+  color:var(--green);
+  border:1px solid rgba(46,204,113,.4);
+  background:rgba(46,204,113,.08);
+  padding:4px 10px;
+  border-radius:5px;
+  font-size:12px;
+}
+
+.section-title h2{
+  font-size:18px;
+}
+
+canvas{
+  width:100%;
+  height:320px;
+  display:block;
+  border-radius:14px;
+  background:rgba(0,0,0,.28);
+  border:1px solid rgba(255,255,255,.06);
+  margin-bottom:1rem;
+}
+
+.formula{
+  background:rgba(46,204,113,.06);
+  border:1px solid rgba(46,204,113,.18);
+  border-radius:12px;
+  padding:1rem;
+  margin-bottom:1rem;
+  text-align:center;
+  overflow-x:auto;
+}
+
+.sliders{
+  display:grid;
+  gap:1rem;
+}
+
+.slider-group label{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:7px;
+  font-size:13px;
+  color:var(--muted);
+}
+
+.slider-group span{
+  color:var(--green);
+  font-family:'Space Mono',monospace;
+}
+
+input[type=range]{
+  width:100%;
+  appearance:none;
+  height:5px;
+  border-radius:999px;
+  background:rgba(255,255,255,.12);
+}
+
+input[type=range]::-webkit-slider-thumb{
+  appearance:none;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  background:var(--green);
+  border:2px solid var(--bg2);
+  cursor:pointer;
+}
+
+.badges{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.6rem;
+  margin-top:1.2rem;
+}
+
+.badge{
+  padding:6px 11px;
+  border-radius:999px;
+  font-size:11px;
+  font-family:'Space Mono',monospace;
+  border:1px solid rgba(255,255,255,.08);
+}
+
+.badge.green{
+  background:rgba(46,204,113,.12);
+  color:#8ff0b6;
+}
+
+.badge.orange{
+  background:rgba(243,156,18,.12);
+  color:#ffcb7b;
+}
+
+.badge.blue{
+  background:rgba(52,152,219,.12);
+  color:#8fd2ff;
+}
+
+.presets{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:.8rem;
+  margin-bottom:1rem;
+}
+
+.preset{
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:.9rem;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.preset:hover{
+  transform:translateY(-2px);
+  border-color:rgba(46,204,113,.5);
+}
+
+.preset.active{
+  background:rgba(46,204,113,.1);
+  border-color:var(--green);
+}
+
+.preset-title{
+  font-weight:700;
+  margin-bottom:4px;
+  font-size:13px;
+}
+
+.preset-sub{
+  color:var(--muted);
+  font-size:11px;
+  font-family:'Space Mono',monospace;
+}
+
+.info{
+  margin-top:1rem;
+  border-top:1px solid var(--border);
+  padding-top:1rem;
+}
+
+.info h3{
+  color:var(--green);
+  margin-bottom:.5rem;
+}
+
+.info p{
+  color:var(--muted);
+  line-height:1.6;
+  font-size:14px;
+}
+
+footer{
+  margin-top:2rem;
+  text-align:center;
+  padding-top:2rem;
+  border-top:1px solid var(--border);
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.7;
+}
+
+.fft-box{
+  margin-top:1rem;
+}
+
+.fft-title{
+  font-size:13px;
+  color:var(--muted);
+  margin-bottom:.5rem;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+  <div class="tag">UDD · Ingeniería Civil en Biomedicina · Matemática Aplicada</div>
+
+  <h1>
+    Nistagmo y <span>Modelamiento Neurofisiológico</span>
+  </h1>
+
+  <div class="subtitle">
+    Simulación avanzada de señales oculomotoras y análisis dinámico
+  </div>
+</header>
+
+<div class="grid">
+
+  <!-- LEFT -->
+  <div>
+
+    <div class="card">
+
+      <div class="section-title">
+        <div class="section-num">01</div>
+        <h2>Modelo dinámico configurable</h2>
+      </div>
+
+      <canvas id="waveCanvas"></canvas>
+
+      <div class="formula" id="formula"></div>
+
+      <div class="sliders">
+
+        <div class="slider-group">
+          <label>
+            Amplitud A (°)
+            <span id="aVal">4.0</span>
+          </label>
+          <input id="amp" type="range" min="0.1" max="10" step="0.1" value="4">
+        </div>
+
+        <div class="slider-group">
+          <label>
+            Frecuencia f (Hz)
+            <span id="fVal">4.0</span>
+          </label>
+          <input id="freq" type="range" min="0.1" max="12" step="0.1" value="4">
+        </div>
+
+        <div class="slider-group">
+          <label>
+            Desfase φ (rad)
+            <span id="pVal">0.0</span>
+          </label>
+          <input id="phase" type="range" min="0" max="6.28" step="0.01" value="0">
+        </div>
+
+        <div class="slider-group">
+          <label>
+            Offset B
+            <span id="bVal">0.0</span>
+          </label>
+          <input id="offset" type="range" min="-5" max="5" step="0.1" value="0">
+        </div>
+
+      </div>
+
+      <div class="badges">
+
+        <div class="badge green">
+          T = <span id="period"></span>s
+        </div>
+
+        <div class="badge orange">
+          ω = <span id="omega"></span> rad/s
+        </div>
+
+        <div class="badge blue">
+          RMS = <span id="rms"></span>
+        </div>
+
+      </div>
+
+      <div class="fft-box">
+        <div class="fft-title">Análisis espectral dominante</div>
+        <canvas id="fftCanvas" height="120"></canvas>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div>
+
+    <div class="card">
+
+      <div class="section-title">
+        <div class="section-num">02</div>
+        <h2>Patologías</h2>
+      </div>
+
+      <div class="presets" id="presets"></div>
+
+      <div class="info">
+        <h3 id="diagTitle">Pendular Horizontal</h3>
+
+        <p id="diagDesc"></p>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<footer>
+  <strong>Investigadores:</strong>
+  Ignacio Sandoval · Agustín Mestre · Franco Bistolfi
+  <br>
+  Gustavo Adolfo Castro Palominos · UDD 2025
+</footer>
+
+</div>
+
+<script>
+/* =========================================================
+   CONFIG
+========================================================= */
+
+const canvas = document.getElementById('waveCanvas');
+const ctx = canvas.getContext('2d');
+
+const fftCanvas = document.getElementById('fftCanvas');
+const fftCtx = fftCanvas.getContext('2d');
+
+let width, height;
+let animationId;
+
+const state = {
+  A:4,
+  f:4,
+  phi:0,
+  B:0,
+  mode:'pendular'
+};
+
+/* =========================================================
+   PRESETS
+========================================================= */
+
+const presets = [
+  {
+    title:'Pendular Horiz.',
+    type:'pendular',
+    A:4,
+    f:4,
+    phi:0,
+    B:0,
+    color:'#2ecc71',
+    desc:'Oscilación sinusoidal simétrica típica de lesiones en tronco cerebral y esclerosis múltiple.'
+  },
+  {
+    title:'Pendular Vert.',
+    type:'pendular',
+    A:3,
+    f:2,
+    phi:0,
+    B:0,
+    color:'#3498db',
+    desc:'Movimiento vertical asociado a compromiso cerebeloso u oliva inferior.'
+  },
+  {
+    title:'Jerk Horizontal',
+    type:'jerk',
+    A:5,
+    f:3,
+    phi:0,
+    B:1,
+    color:'#f39c12',
+    desc:'Nistagmo de resorte fisiológicamente más realista con fase lenta y sácada correctiva.'
+  },
+  {
+    title:'Jerk Vertical',
+    type:'jerk',
+    A:4,
+    f:2,
+    phi:0,
+    B:1,
+    color:'#9b59b6',
+    desc:'Patrón vertical menos frecuente asociado a cerebelo y tronco encefálico.'
+  }
+];
+
+/* =========================================================
+   UI
+========================================================= */
+
+function updateUI(){
+
+  const A = state.A;
+  const f = state.f;
+  const phi = state.phi;
+  const B = state.B;
+
+  aVal.textContent = A.toFixed(1);
+  fVal.textContent = f.toFixed(1);
+  pVal.textContent = phi.toFixed(2);
+  bVal.textContent = B.toFixed(1);
+
+  period.textContent = (1/f).toFixed(2);
+  omega.textContent = (2*Math.PI*f).toFixed(1);
+
+  const rmsVal = Math.sqrt((A*A)/2).toFixed(2);
+  rms.textContent = rmsVal;
+
+  formula.innerHTML = `
+  $$F(t)=${A.toFixed(1)}\\sin(2\\pi(${f.toFixed(1)})t+${phi.toFixed(2)})+${B.toFixed(1)}$$
+  `;
+
+  renderMathInElement(formula);
+}
+
+/* =========================================================
+   RESIZE
+========================================================= */
+
+function resizeCanvas(){
+
+  const dpr = window.devicePixelRatio || 1;
+
+  width = canvas.clientWidth;
+  height = canvas.clientHeight;
+
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  fftCanvas.width = fftCanvas.clientWidth * dpr;
+  fftCanvas.height = fftCanvas.clientHeight * dpr;
+
+  fftCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+/* =========================================================
+   WAVE MODELS
+========================================================= */
+
+function pendular(t,A,f,phi,B){
+  return A*Math.sin(2*Math.PI*f*t + phi)+B;
+}
+
+/* More realistic jerk waveform */
+function jerk(t,A,f,B){
+
+  const T = 1/f;
+  const phase = (t % T) / T;
+
+  if(phase < 0.82){
+    return B + A*(phase/0.82);
+  }else{
+    return B + A - (A*((phase-0.82)/0.18));
+  }
+}
+
+function getSignal(t){
+
+  if(state.mode === 'jerk'){
+    return jerk(t,state.A,state.f,state.B);
+  }
+
+  return pendular(t,state.A,state.f,state.phi,state.B);
+}
+
+/* =========================================================
+   DRAW GRID
+========================================================= */
+
+function drawGrid(){
+
+  ctx.strokeStyle = 'rgba(255,255,255,.05)';
+  ctx.lineWidth = 1;
+
+  for(let x=0;x<width;x+=50){
+    ctx.beginPath();
+    ctx.moveTo(x,0);
+    ctx.lineTo(x,height);
+    ctx.stroke();
+  }
+
+  for(let y=0;y<height;y+=50){
+    ctx.beginPath();
+    ctx.moveTo(0,y);
+    ctx.lineTo(width,y);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = 'rgba(255,255,255,.15)';
+  ctx.beginPath();
+  ctx.moveTo(0,height/2);
+  ctx.lineTo(width,height/2);
+  ctx.stroke();
+}
+
+/* =========================================================
+   DRAW SIGNAL
+========================================================= */
+
+function drawWave(time){
+
+  ctx.clearRect(0,0,width,height);
+
+  drawGrid();
+
+  ctx.beginPath();
+
+  const duration = 2.5;
+  const maxAmp = 12;
+
+  for(let x=0;x<=width;x++){
+
+    const t = time + (x/width)*duration;
+
+    const signal = getSignal(t);
+
+    const y = height/2 - (signal/maxAmp)*(height/2.2);
+
+    if(x===0){
+      ctx.moveTo(x,y);
+    }else{
+      ctx.lineTo(x,y);
+    }
+  }
+
+  ctx.strokeStyle = '#2ecc71';
+  ctx.lineWidth = 3;
+  ctx.shadowBlur = 15;
+  ctx.shadowColor = '#2ecc71';
+
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+}
+
+/* =========================================================
+   SIMPLE FFT VISUAL
+========================================================= */
+
+function drawFFT(){
+
+  fftCtx.clearRect(0,0,fftCanvas.clientWidth,fftCanvas.clientHeight);
+
+  const w = fftCanvas.clientWidth;
+  const h = fftCanvas.clientHeight;
+
+  const dominant = state.f;
+
+  const bars = 12;
+
+  for(let i=0;i<bars;i++){
+
+    const freq = i+1;
+
+    let amp = Math.exp(-Math.abs(freq-dominant));
+
+    if(state.mode === 'jerk'){
+      amp += (i%2===0 ? 0.2 : 0);
+    }
+
+    const bh = amp * h * 0.8;
+
+    fftCtx.fillStyle = 'rgba(46,204,113,.7)';
+
+    fftCtx.fillRect(
+      i*(w/bars)+10,
+      h-bh,
+      (w/bars)-15,
+      bh
+    );
+
+    fftCtx.fillStyle = '#8ba3c7';
+    fftCtx.font = '10px Space Mono';
+
+    fftCtx.fillText(
+      freq+'Hz',
+      i*(w/bars)+12,
+      h-5
+    );
+  }
+}
+
+/* =========================================================
+   LOOP
+========================================================= */
+
+function animate(ts){
+
+  const t = ts/1000;
+
+  drawWave(t);
+  drawFFT();
+
+  animationId = requestAnimationFrame(animate);
+}
+
+/* =========================================================
+   EVENTS
+========================================================= */
+
+amp.addEventListener('input', e=>{
+  state.A = parseFloat(e.target.value);
+  updateUI();
+});
+
+freq.addEventListener('input', e=>{
+  state.f = parseFloat(e.target.value);
+  updateUI();
+});
+
+phase.addEventListener('input', e=>{
+  state.phi = parseFloat(e.target.value);
+  updateUI();
+});
+
+offset.addEventListener('input', e=>{
+  state.B = parseFloat(e.target.value);
+  updateUI();
+});
+
+/* =========================================================
+   PRESETS UI
+========================================================= */
+
+function buildPresets(){
+
+  presets.forEach((p,index)=>{
+
+    const div = document.createElement('div');
+
+    div.className = 'preset';
+
+    if(index===0){
+      div.classList.add('active');
+    }
+
+    div.innerHTML = `
+      <div class="preset-title">${p.title}</div>
+      <div class="preset-sub">${p.type.toUpperCase()}</div>
+    `;
+
+    div.onclick = ()=>{
+
+      document
+        .querySelectorAll('.preset')
+        .forEach(x=>x.classList.remove('active'));
+
+      div.classList.add('active');
+
+      state.A = p.A;
+      state.f = p.f;
+      state.phi = p.phi;
+      state.B = p.B;
+      state.mode = p.type;
+
+      amp.value = p.A;
+      freq.value = p.f;
+      phase.value = p.phi;
+      offset.value = p.B;
+
+      diagTitle.textContent = p.title;
+      diagDesc.textContent = p.desc;
+
+      updateUI();
+    };
+
+    presetsContainer.appendChild(div);
+  });
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+
+const presetsContainer = document.getElementById('presets');
+
+resizeCanvas();
+updateUI();
+buildPresets();
+
+diagDesc.textContent = presets[0].desc;
+
+requestAnimationFrame(animate);
+
+</script>
+
+</body>
+</html>
