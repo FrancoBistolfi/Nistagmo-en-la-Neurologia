@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nistagmo — Modelo Sinusoidal Interactivo</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0d1f3c;
+    --blue: #1a3a6e;
+    --mid: #1e5799;
+    --accent: #27ae60;
+    --accent2: #2ecc71;
+    --amber: #e67e22;
+    --white: #f0f4ff;
+    --muted: #8ba3c7;
+    --card: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+  }
+ 
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+ 
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(39,174,96,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(39,174,96,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+ 
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+    position: relative;
+    z-index: 1;
+  }
+ 
+  /* Header */
+  header {
+    text-align: center;
+    padding: 2.5rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2.5rem;
+  }
+ 
+  .header-tag {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+  }
+ 
+  header h1 {
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 600;
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.02em;
+  }
+ 
+  header h1 span { color: var(--accent); }
+ 
+  header p {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+ 
+  /* Section titles */
+  .section-label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+ 
+  .section-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(39,174,96,0.1);
+    border: 1px solid rgba(39,174,96,0.3);
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+ 
+  .section-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+ 
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    backdrop-filter: blur(4px);
+  }
+ 
+  /* Canvas */
+  canvas {
+    width: 100%;
+    height: 220px;
+    display: block;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    margin-bottom: 1.25rem;
+  }
+ 
+  /* Formula display */
+  .formula {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(12px, 2.5vw, 15px);
+    color: var(--accent2);
+    text-align: center;
+    background: rgba(39,174,96,0.06);
+    border: 1px solid rgba(39,174,96,0.2);
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin-bottom: 1.25rem;
+    letter-spacing: 0.02em;
+  }
+ 
+  /* Sliders */
+  .sliders {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+ 
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-family: 'Space Mono', monospace;
+  }
+ 
+  .slider-group label span {
+    color: var(--accent2);
+    font-weight: 700;
+  }
+ 
+  input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    outline: none;
+  }
+ 
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: 2px solid var(--navy);
+    box-shadow: 0 0 8px rgba(39,174,96,0.5);
+  }
+ 
+  /* Preset buttons */
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+  }
+ 
+  .preset-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+  }
+ 
+  .preset-btn:hover {
+    background: rgba(39,174,96,0.08);
+    border-color: rgba(39,174,96,0.4);
+  }
+ 
+  .preset-btn.active {
+    background: rgba(39,174,96,0.12);
+    border-color: var(--accent);
+  }
+ 
+  .preset-btn .pname {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--white);
+    display: block;
+    margin-bottom: 2px;
+  }
+ 
+  .preset-btn .pvals {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+ 
+  .preset-btn.active .pname { color: var(--accent2); }
+  .preset-btn.active .pvals { color: var(--accent); }
+ 
+  /* Info badges */
+  .info-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+ 
+  .badge {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: 'Space Mono', monospace;
+  }
+ 
+  .badge-green { background: rgba(39,174,96,0.15); color: var(--accent2); border: 1px solid rgba(39,174,96,0.3); }
+  .badge-amber { background: rgba(230,126,34,0.15); color: #f39c12; border: 1px solid rgba(230,126,34,0.3); }
+  .badge-blue  { background: rgba(52,152,219,0.15); color: #7fb3d3; border: 1px solid rgba(52,152,219,0.3); }
+ 
+  /* Diagnosis box */
+  .diag-box {
+    margin-top: 1.25rem;
+    background: rgba(39,174,96,0.06);
+    border: 1px solid rgba(39,174,96,0.25);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+ 
+  .diag-box .diag-label {
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+ 
+  .diag-box .diag-type {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent2);
+  }
+ 
+  .diag-box .diag-desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+ 
+  /* Footer */
+  footer {
+    text-align: center;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+ 
+  footer strong { color: var(--white); }
+ 
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0.5rem 0 1.5rem;
+  }
+ 
+  @media (max-width: 500px) {
+    .presets { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+ 
+  <header>
+    <div class="header-tag">UDD · Ingeniería Civil en Biomedicina · Matemática Aplicada I</div>
+    <h1>Nistagmo y <span>Señal Sinusoidal</span><br>Modelo Interactivo</h1>
+    <p>Respuesta pupilar y nistagmo en la neurología — Visualización dinámica</p>
+  </header>
+ 
+  <!-- MODELO 1 -->
+  <div class="section-label">
+    <span class="section-num">01</span>
+    <span class="section-title">Modelo sinusoidal — Ajuste libre de parámetros</span>
+  </div>
+ 
+  <div class="card">
+    <canvas id="canvas1"></canvas>
+    <div class="formula" id="formula1">F(t) = 1.0 · sin(2π · 4.0 · t + 0.0) + 0.0</div>
+    <div class="sliders">
+      <div class="slider-group">
+        <label>Amplitud A (°) <span id="vA">1.0</span></label>
+        <input type="range" id="sA" min="0.1" max="8" step="0.1" value="1.0" oninput="update1()">
+      </div>
+      <div class="slider-group">
+        <label>Frecuencia f (Hz) <span id="vF">4.0</span></label>
+        <input type="range" id="sF" min="0.5" max="10" step="0.1" value="4.0" oninput="update1()">
+      </div>
+      <div class="slider-group">
+        <label>Desfase φ (rad) <span id="vP">0.0</span></label>
+        <input type="range" id="sP" min="0" max="6.28" step="0.1" value="0" oninput="update1()">
+      </div>
+      <div class="slider-group">
+        <label>Offset B <span id="vB">0.0</span></label>
+        <input type="range" id="sB" min="-4" max="4" step="0.1" value="0" oninput="update1()">
+      </div>
+    </div>
+    <div class="info-row">
+      <span class="badge badge-green">Período T = <span id="period">0.25</span>s</span>
+      <span class="badge badge-amber">Amplitud máx = <span id="amax">1.0</span>°</span>
+      <span class="badge badge-blue">Frec. angular ω = <span id="omega">25.1</span> rad/s</span>
+    </div>
+  </div>
+ 
+  <!-- MODELO 2 -->
+  <div class="section-label">
+    <span class="section-num">02</span>
+    <span class="section-title">Tipos de nistagmo — Selección por patología</span>
+  </div>
+ 
+  <div class="card">
+    <div class="presets" id="presets"></div>
+    <div class="divider"></div>
+    <canvas id="canvas2"></canvas>
+    <div class="formula" id="formula2"></div>
+    <div class="diag-box" id="diagBox">
+      <div class="diag-label">Diagnóstico</div>
+      <div class="diag-type" id="diagType">—</div>
+      <div class="diag-desc" id="diagDesc">—</div>
+    </div>
+  </div>
+ 
+  <footer>
+    <strong>Investigadores:</strong> Ignacio Sandoval · Agustín Mestre · Franco Bistolfi<br>
+    Docente guía: Gustavo Adolfo Castro Palominos · UDD 2025<br><br>
+    <span style="font-size:11px;">Rosengren et al. (2020) <em>Behavior Research Methods</em> · Beh et al. (2014) <em>Neurology</em></span>
+  </footer>
+ 
+</div>
+ 
+<script>
+// ── SHARED UTILS ──────────────────────────────────────────────
+function setupCanvas(id) {
+  const c = document.getElementById(id);
+  const dpr = window.devicePixelRatio || 1;
+  c.width  = c.offsetWidth  * dpr;
+  c.height = c.offsetHeight * dpr;
+  const ctx = c.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { c, ctx, w: c.offsetWidth, h: c.offsetHeight };
+}
+ 
+function drawWave(ctx, w, h, A, f, phi, B, t0, color='#27ae60', ghost=null) {
+  const cy = h / 2;
+  const maxA = 9;
+  const dur = 2.5;
+ 
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 0.5;
+  for (let gx = 0; gx <= 5; gx++) {
+    const x = (gx/5)*w;
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
+  }
+  for (let gy = 0; gy <= 4; gy++) {
+    const y = (gy/4)*h;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+  }
+ 
+  // Axis
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 0.75;
+  ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(w,cy); ctx.stroke();
+ 
+  // Ghost wave (previous)
+  if (ghost) {
+    ctx.beginPath();
+    for (let i = 0; i <= w; i++) {
+      const t = t0 + (i/w)*dur;
+      const y = cy - (ghost.A * Math.sin(2*Math.PI*ghost.f*t + ghost.phi) + ghost.B) / maxA * (h/2);
+      i === 0 ? ctx.moveTo(i, y) : ctx.lineTo(i, y);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+ 
+  // Main wave
+  ctx.beginPath();
+  for (let i = 0; i <= w; i++) {
+    const t = t0 + (i/w)*dur;
+    const y = cy - (A * Math.sin(2*Math.PI*f*t + phi) + B) / maxA * (h/2);
+    i === 0 ? ctx.moveTo(i, y) : ctx.lineTo(i, y);
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+ 
+  // Labels
+  ctx.fillStyle = 'rgba(139,163,199,0.7)';
+  ctx.font = '10px Space Mono, monospace';
+  ctx.fillText('0s', 4, h-4);
+  ctx.fillText(dur+'s', w-24, h-4);
+  ctx.fillText('+A', 4, 14);
+  ctx.fillText('−A', 4, h-18);
+}
+ 
+// ── MODEL 1 ───────────────────────────────────────────────────
+let t1 = 0;
+let raf1;
+ 
+function getP1() {
+  return {
+    A: parseFloat(document.getElementById('sA').value),
+    f: parseFloat(document.getElementById('sF').value),
+    phi: parseFloat(document.getElementById('sP').value),
+    B: parseFloat(document.getElementById('sB').value),
+  };
+}
+ 
+function update1() {
+  const p = getP1();
+  document.getElementById('vA').textContent = p.A.toFixed(1);
+  document.getElementById('vF').textContent = p.f.toFixed(1);
+  document.getElementById('vP').textContent = p.phi.toFixed(1);
+  document.getElementById('vB').textContent = p.B.toFixed(1);
+  document.getElementById('formula1').textContent =
+    `F(t) = ${p.A.toFixed(1)} · sin(2π · ${p.f.toFixed(1)} · t + ${p.phi.toFixed(1)}) + ${p.B.toFixed(1)}`;
+  document.getElementById('period').textContent = (1/p.f).toFixed(2);
+  document.getElementById('amax').textContent = (p.A + Math.abs(p.B)).toFixed(1);
+  document.getElementById('omega').textContent = (2*Math.PI*p.f).toFixed(1);
+}
+ 
+function loop1(ts) {
+  t1 = ts / 1000;
+  const {ctx, w, h} = setupCanvas('canvas1');
+  const p = getP1();
+  ctx.clearRect(0,0,w,h);
+  drawWave(ctx, w, h, p.A, p.f, p.phi, p.B, t1);
+  raf1 = requestAnimationFrame(loop1);
+}
+ 
+// ── MODEL 2 ───────────────────────────────────────────────────
+const PRESETS = [
+  {
+    name: 'Pendular Horiz.',
+    A: 4.0, f: 4.0, phi: 0, B: 0,
+    color: '#27ae60',
+    desc: 'Esclerosis múltiple / tronco cerebral. Oscilación simétrica, velocidad igual en ambas direcciones.',
+    tags: ['3°–5°', '2.5–6 Hz', 'Sinusoide pura'],
+    lesion: 'Tronco cerebral · Esclerosis múltiple',
+  },
+  {
+    name: 'Pendular Vert.',
+    A: 3.0, f: 2.0, phi: 0, B: 0,
+    color: '#2980b9',
+    desc: 'Daño en oliva inferior o cerebelo. Movimiento vertical sinusoidal simétrico.',
+    tags: ['2°–5°', '1–3 Hz', 'Sinusoide pura'],
+    lesion: 'Oliva inferior · Cerebelo',
+  },
+  {
+    name: 'Resorte Horiz.',
+    A: 5.0, f: 3.5, phi: 0.8, B: 1.5,
+    color: '#e67e22',
+    desc: 'Sistema vestibular o cerebeloso. Fase lenta + fase rápida (sácada correctiva) asimétrica.',
+    tags: ['1°–15°', '1–10 Hz', 'Asimétrica'],
+    lesion: 'Sistema vestibular · Cerebelo',
+  },
+  {
+    name: 'Resorte Vert.',
+    A: 4.0, f: 2.5, phi: 0.8, B: 1.2,
+    color: '#9b59b6',
+    desc: 'Cerebelo o tronco cerebral. Fase rápida vertical definida, menos frecuente.',
+    tags: ['2°–10°', '1–5 Hz', 'Asimétrica'],
+    lesion: 'Cerebelo · Tronco (raro)',
+  },
+  {
+    name: 'Normal',
+    A: 0.4, f: 0.8, phi: 0, B: 0,
+    color: '#95a5a6',
+    desc: 'Sin patología detectable. Oscilación de baja ganancia, no sostenida.',
+    tags: ['< 1°', '< 1 Hz', 'No sostenida'],
+    lesion: 'Sin lesión detectable',
+  },
+];
+ 
+let activePreset = 0;
+let t2 = 0;
+let ghostPreset = null;
+ 
+function buildPresets() {
+  const wrap = document.getElementById('presets');
+  PRESETS.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn' + (i === 0 ? ' active' : '');
+    btn.innerHTML = `<span class="pname">${p.name}</span><span class="pvals">A=${p.A}° · f=${p.f}Hz</span>`;
+    btn.onclick = () => selectPreset(i);
+    wrap.appendChild(btn);
+  });
+}
+ 
+function selectPreset(i) {
+  ghostPreset = PRESETS[activePreset];
+  activePreset = i;
+  document.querySelectorAll('.preset-btn').forEach((b, idx) => b.classList.toggle('active', idx === i));
+  const p = PRESETS[i];
+  document.getElementById('formula2').textContent =
+    `F(t) = ${p.A} · sin(2π · ${p.f} · t + ${p.phi}) + ${p.B}`;
+  document.getElementById('diagType').textContent = p.name;
+  document.getElementById('diagDesc').textContent = `${p.desc}\n📍 ${p.lesion}`;
+  document.getElementById('diagBox').style.borderColor = p.color + '66';
+  document.getElementById('diagType').style.color = p.color;
+  setTimeout(() => { ghostPreset = null; }, 1200);
+}
+ 
+function loop2(ts) {
+  t2 = ts / 1000;
+  const {ctx, w, h} = setupCanvas('canvas2');
+  const p = PRESETS[activePreset];
+  ctx.clearRect(0,0,w,h);
+  drawWave(ctx, w, h, p.A, p.f, p.phi, p.B, t2, p.color,
+    ghostPreset ? {A: ghostPreset.A, f: ghostPreset.f, phi: ghostPreset.phi, B: ghostPreset.B} : null);
+  requestAnimationFrame(loop2);
+}
+ 
+// ── INIT ──────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  update1();
+  requestAnimationFrame(loop1);
+  buildPresets();
+  selectPreset(0);
+  requestAnimationFrame(loop2);
+});
+ 
+window.addEventListener('resize', () => {
+  // canvases auto-resize on next draw
+});
+</script>
+</body>
+</html>
